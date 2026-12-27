@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1110" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>FLVP Trading Playbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0f1110',
+            surface: '#161918',
+            surfaceAlt: '#1e2220',
+            line: '#2a2f2c',
+            emeraldFlag: '#10b981',
+            crimsonFlag: '#ef4444',
+            amberNote: '#d97706',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Voorkom horizontale scroll en zorg voor prettige mobiele touch-feedback */
+    html, body {
+      background-color: #0f1110;
+      color: #f3f4f6;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom scrollbar voor compacte mobiele weergave */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1110;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2f2c;
+      border-radius: 9999px;
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+
+    .nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-gray-100 font-sans antialiased min-h-screen flex flex-col">
+  <!-- Bovenste header -->
+  <header class="sticky top-0 z-30 bg-obsidian/95 backdrop-blur border-b border-line px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emeraldFlag"></span>
+          <h1 class="text-base font-semibold tracking-tight text-white truncate">
+            FLVP Trading Playbook
+          </h1>
+        </div>
+        <p id="header-subtitle" class="text-xs text-gray-400 truncate mt-0.5">
+          5 Pillars, Tiny Habits &amp; 20-Trades Journaal
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="session-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-surfaceAlt border border-line text-emerald-300">
+          TOS 07:00–09:30
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hoofdinhoud -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-4 safe-bottom">
+    <!-- Toast / Meldingen (vervangt alert/confirm) -->
+    <div id="toast-banner" class="hidden mb-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-3">
+      <span id="toast-message"></span>
+      <button type="button" onclick="hideToast()" class="text-current opacity-70 hover:opacity-100 font-semibold">
+        Sluit
+      </button>
+    </div>
+
+    <!-- TAB 1: CHECKLIST -->
+    <section id="tab-checklist" class="space-y-4">
+      <!-- Sessie-selector -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Sessie &amp; Platform</h2>
+          <button type="button" onclick="resetChecklist()" class="text-xs text-gray-400 hover:text-white underline">
+            Reset checks
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="btn-session-tos"
+            onclick="setSession('tos')"
+            class="text-left p-3 rounded-xl border transition min-h-[64px]"
+          >
+            <div class="text-xs font-semibold text-white">Thinkorswim</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">07:00–09:30 ET • 1m</div>
+          </button>
+          <button
+            type="button"
+            id="btn-session-webull"
+            onclick="setSession('webull')"
+            class="text-left p-3 rounded-xl border transition min-h-[64px]"
+          >
+            <div class="text-xs font-semibold text-white">Webull.eu</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">&lt; 07:00 ET • 15s</div>
+          </button>
+        </div>
+
+        <!-- Verplichte 1-seconde pauze waarschuwing voor TOS -->
+        <div id="tos-pause-warning" class="rounded-xl bg-amber-950/40 border border-amber-700/50 p-3 flex items-start gap-2.5">
+          <span class="text-amber-400 text-sm font-bold mt-0.5">1s</span>
+          <div class="text-xs text-amber-200/90 leading-relaxed">
+            <strong class="text-amber-300">Verplichte 1-seconde pauze (fee-vrij TOS):</strong>
+            Geen commissies verlagen je drempel. Wacht 1 volledige seconde na de entry-candle voordat je de order stuurt.
+          </div>
+        </div>
+
+        <div id="webull-fee-note" class="hidden rounded-xl bg-surfaceAlt border border-line p-3 text-xs text-gray-300 leading-relaxed">
+          <strong class="text-white">Webull.eu frictie:</strong> Houd rekening met ~$1 kosten per trade en strakke spread voor 07:00 ET.
+        </div>
+      </div>
+
+      <!-- Interactieve 5 Pillars -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-white">5 Pillars of Stock Selection</h2>
+            <p class="text-xs text-gray-400">Alle 5 moeten kloppen vóór een FLVP-trade.</p>
+          </div>
+          <span id="pillars-score" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-surfaceAlt border border-line text-gray-200">
+            0 / 5
+          </span>
+        </div>
+        <div id="pillars-list" class="space-y-2"></div>
+      </div>
+
+      <!-- FLVP Setup Checklist -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-white">FLVP Setup &amp; Exit-regels</h2>
+            <p class="text-xs text-gray-400">First Low-Volume Pullback — enige toegestane setup.</p>
+          </div>
+          <span id="flvp-score" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-surfaceAlt border border-line text-gray-200">
+            0 / 6
+          </span>
+        </div>
+        <div id="flvp-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Compacte R-Calculator -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Compacte R-Calculator</h2>
+          <span class="text-[11px] text-gray-400">Share size vóór entry</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="calc-entry" class="block text-[11px] text-gray-400 mb-1">Entry ($)</label>
+            <input
+              id="calc-entry"
+              type="number"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="2.45"
+              oninput="calculateSize()"
+              class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+            />
+          </div>
+          <div>
+            <label for="calc-stop" class="block text-[11px] text-gray-400 mb-1">Stop ($)</label>
+            <input
+              id="calc-stop"
+              type="number"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="2.33"
+              oninput="calculateSize()"
+              class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+            />
+          </div>
+          <div>
+            <label for="calc-maxr" class="block text-[11px] text-gray-400 mb-1">Max R ($)</label>
+            <input
+              id="calc-maxr"
+              type="number"
+              step="1"
+              inputmode="decimal"
+              placeholder="50"
+              oninput="calculateSize()"
+              class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="rounded-xl bg-surfaceAlt border border-line p-3">
+            <div class="text-[11px] text-gray-400">Risico / share</div>
+            <div id="calc-risk-share" class="text-sm font-semibold text-white mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-surfaceAlt border border-line p-3">
+            <div class="text-[11px] text-gray-400">Share size</div>
+            <div id="calc-shares" class="text-sm font-semibold text-emerald-400 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-surfaceAlt border border-line p-3">
+            <div class="text-[11px] text-gray-400">Positie ($)</div>
+            <div id="calc-position" class="text-sm font-semibold text-white mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TINY HABITS (COACH) -->
+    <section id="tab-habits" class="hidden space-y-4">
+      <div class="bg-surface border border-line rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Tiny Habits — Sessie-ankers</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Programmeert je brein op proces i.p.v. break-even-opluchting.</p>
+          </div>
+          <button type="button" onclick="resetHabits()" class="text-xs text-gray-400 hover:text-white underline shrink-0">
+            Nieuwe sessie
+          </button>
+        </div>
+        <div id="habits-cards" class="mt-3 space-y-3"></div>
+      </div>
+
+      <!-- Vlaggen-score kader -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white">Vlaggen-score (4a vs. 4b)</h2>
+        <div class="grid grid-cols-1 gap-2.5 text-xs">
+          <div class="rounded-xl bg-emerald-950/30 border border-emerald-800/50 p-3">
+            <div class="font-semibold text-emerald-300">Groene Vlag — Regel gevolgd</div>
+            <p class="text-gray-300 mt-1 leading-relaxed">
+              5 Pillars + FLVP + stop vooraf + exit op regel. <strong class="text-white">4b (platformfrictie):</strong>
+              koers daalt te snel voor je platform terwijl jij direct en eerlijk handelde.
+            </p>
+          </div>
+          <div class="rounded-xl bg-red-950/30 border border-red-800/50 p-3">
+            <div class="font-semibold text-red-300">Rode Vlag — Regel overtreden</div>
+            <p class="text-gray-300 mt-1 leading-relaxed">
+              Geen A-setup, fee-vrije impuls-scalp, of break-even-opluchtingsreflex.
+              <strong class="text-white">4a (risico niet geaccepteerd):</strong> voortijdig/paniekerig uitgestapt omdat het risico vooraf niet was geaccepteerd.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7 Principes van Mark Douglas -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-sm font-semibold text-white">7 Principes van Consistentie (Douglas)</h2>
+        <ol id="douglas-principles" class="space-y-2 text-xs text-gray-300 list-decimal list-inside leading-relaxed"></ol>
+      </div>
+    </section>
+
+    <!-- TAB 3: 20-TRADES JOURNAAL -->
+    <section id="tab-journal" class="hidden space-y-4">
+      <!-- Voortgang & live stats -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">20-Trades Voortgang</h2>
+          <span id="journal-progress-label" class="text-xs font-semibold text-emerald-400">0 / 20 trades</span>
+        </div>
+        <div class="w-full h-2.5 bg-surfaceAlt rounded-full overflow-hidden border border-line">
+          <div id="journal-progress-bar" class="h-full bg-emeraldFlag transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 pt-1">
+          <div class="rounded-xl bg-surfaceAlt border border-line p-2.5 text-center">
+            <div class="text-[10px] text-gray-400">% Groen</div>
+            <div id="stat-green-pct" class="text-sm font-bold text-emerald-400 mt-0.5">0%</div>
+          </div>
+          <div class="rounded-xl bg-surfaceAlt border border-line p-2.5 text-center">
+            <div class="text-[10px] text-gray-400">Rood</div>
+            <div id="stat-red-count" class="text-sm font-bold text-red-400 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-surfaceAlt border border-line p-2.5 text-center">
+            <div class="text-[10px] text-gray-400">Code 4a</div>
+            <div id="stat-4a-count" class="text-sm font-bold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-surfaceAlt border border-line p-2.5 text-center">
+            <div class="text-[10px] text-gray-400">Code 4b</div>
+            <div id="stat-4b-count" class="text-sm font-bold text-gray-200 mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulier toevoegen / bewerken -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="form-title" class="text-sm font-semibold text-white">Trade toevoegen</h2>
+          <button type="button" id="cancel-edit-btn" onclick="cancelEdit()" class="hidden text-xs text-amber-300 hover:underline">
+            Annuleer bewerken
+          </button>
+        </div>
+
+        <form id="trade-form" onsubmit="handleSaveTrade(event)" class="space-y-3">
+          <input type="hidden" id="trade-id" />
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="trade-slot" class="block text-[11px] text-gray-400 mb-1">Slot (1–20)</label>
+              <select id="trade-slot" class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"></select>
+            </div>
+            <div>
+              <label for="trade-platform" class="block text-[11px] text-gray-400 mb-1">Platform</label>
+              <select id="trade-platform" class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag">
+                <option value="TOS">TOS (07:00–09:30)</option>
+                <option value="Webull">Webull.eu (&lt;07:00)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="trade-datetime" class="block text-[11px] text-gray-400 mb-1">Datum &amp; Tijd (ET)</label>
+              <input
+                id="trade-datetime"
+                type="text"
+                placeholder="27-12 08:14 ET"
+                class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+              />
+            </div>
+            <div>
+              <label for="trade-ticker" class="block text-[11px] text-gray-400 mb-1">Ticker</label>
+              <input
+                id="trade-ticker"
+                type="text"
+                required
+                placeholder="NVAX"
+                oninput="this.value = this.value.toUpperCase()"
+                class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white uppercase focus:outline-none focus:border-emeraldFlag"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="trade-ese" class="block text-[11px] text-gray-400 mb-1">Entry / Stop / Exit</label>
+            <input
+              id="trade-ese"
+              type="text"
+              placeholder="2.40 / 2.28 / 2.85"
+              class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="trade-flag" class="block text-[11px] text-gray-400 mb-1">Vlag</label>
+              <select id="trade-flag" onchange="syncCodeWithFlag()" class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag">
+                <option value="Groen">Groen</option>
+                <option value="Rood">Rood</option>
+              </select>
+            </div>
+            <div>
+              <label for="trade-code" class="block text-[11px] text-gray-400 mb-1">Code</label>
+              <select id="trade-code" class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag">
+                <option value="OK">OK (regel gevolgd)</option>
+                <option value="4b">4b (platformfrictie)</option>
+                <option value="4a">4a (risico niet geaccepteerd)</option>
+                <option value="Anders">Anders (regelbreuk)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="trade-note" class="block text-[11px] text-gray-400 mb-1">1-zin notitie (beslissingssnelheid / emotie)</label>
+            <input
+              id="trade-note"
+              type="text"
+              placeholder="Direct geklikt op FLVP, geen BE-reflex."
+              class="w-full rounded-xl bg-surfaceAlt border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emeraldFlag"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full rounded-xl bg-emeraldFlag hover:bg-emerald-500 text-obsidian font-semibold py-3 text-sm transition"
+          >
+            Opslaan in Journaal
+          </button>
+        </form>
+      </div>
+
+      <!-- Filter & acties -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setFilter('ALL')" id="filter-ALL" class="filter-btn text-xs px-3 py-1.5 rounded-lg border">Alle</button>
+            <button type="button" onclick="setFilter('Groen')" id="filter-Groen" class="filter-btn text-xs px-3 py-1.5 rounded-lg border">Groen</button>
+            <button type="button" onclick="setFilter('Rood')" id="filter-Rood" class="filter-btn text-xs px-3 py-1.5 rounded-lg border">Rood</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportCSV()" class="text-xs px-2.5 py-1.5 rounded-lg bg-surfaceAlt border border-line text-gray-200 hover:bg-line">
+              CSV
+            </button>
+            <button type="button" onclick="exportJSON()" class="text-xs px-2.5 py-1.5 rounded-lg bg-surfaceAlt border border-line text-gray-200 hover:bg-line">
+              JSON
+            </button>
+            <button type="button" onclick="copySummary()" class="text-xs px-2.5 py-1.5 rounded-lg bg-surfaceAlt border border-line text-emerald-300 hover:bg-line">
+              Kopieer
+            </button>
+          </div>
+        </div>
+
+        <!-- 20 slots lijst -->
+        <div id="journal-slots" class="space-y-2"></div>
+
+        <!-- Reset met inline bevestiging (geen confirm()) -->
+        <div class="pt-2 border-t border-line flex items-center justify-between gap-2">
+          <span class="text-[11px] text-gray-400">Alle 20 trades lokaal opgeslagen.</span>
+          <div id="reset-confirm-box" class="flex items-center gap-2">
+            <button type="button" onclick="showResetConfirm()" class="text-xs text-red-400 hover:text-red-300 font-medium">
+              Reset reeks
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-line nav-safe">
+    <div class="max-w-xl mx-auto grid grid-cols-3">
+      <button type="button" id="nav-checklist" onclick="switchTab('checklist')" class="py-3 flex flex-col items-center gap-1 text-xs font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Checklist</span>
+      </button>
+      <button type="button" id="nav-habits" onclick="switchTab('habits')" class="py-3 flex flex-col items-center gap-1 text-xs font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span>Tiny Habits</span>
+      </button>
+      <button type="button" id="nav-journal" onclick="switchTab('journal')" class="py-3 flex flex-col items-center gap-1 text-xs font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span>20-Journaal</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'flvp_playbook_state_v1';
+
+    const PILLARS = [
+      { id: 'gap', title: 'Gap > 10%', desc: 'Minstens 10% omhoog in de pre-market sessie.' },
+      { id: 'rvol', title: 'RVOL > 500%', desc: 'Relatief volume boven 500% t.o.v. normaal op dit tijdstip.' },
+      { id: 'float', title: 'Float < 10M', desc: 'Lage float onder 10 miljoen aandelen.' },
+      { id: 'price', title: 'Prijs $1 – $5', desc: 'Koers binnen het vaste prijsbereik.' },
+      { id: 'catalyst', title: 'Katalysator', desc: 'Vers nieuws, PR, earnings, FDA of contract (geen stille gap).' },
+    ];
+
+    const FLVP_ITEMS = [
+      { id: 'spike', title: 'Spike (impuls)', desc: 'Duidelijke groene beweging met hoog volume.' },
+      { id: 'pullback', title: 'Low-Volume Pullback', desc: '1–3 candles terugval op lager volume; geen slot onder VWAP/basis.' },
+      { id: 'trigger', title: 'Entry-trigger', desc: 'Eerste groene candle boven de high van de pullback met volume.' },
+      { id: 'stop', title: 'Hard Stop vóór entry', desc: 'Max 2c onder pullback-low (of basis bij brede spread).' },
+      { id: 'reversal', title: 'Reversal-exit', desc: 'Winst nemen bij eerste rode candle met nieuwe low of VWAP-afwijzing.' },
+      { id: 'nobe', title: 'Break-even verbod', desc: 'Geen exit uit opluchting rond break-even na een rode fase.' },
+    ];
+
+    const HABITS = [
+      {
+        id: 'stopsize',
+        title: '1. Stop & size vastzetten',
+        anchor: 'Nadat ik de FLVP-trigger zie',
+        action: 'Noem hardop of tik: "Stop = [prijs], max R = [bedrag]."',
+        celebration: 'Korte knik / diepe uitademing: "Klaar voor kans."',
+      },
+      {
+        id: 'nobereflex',
+        title: '2. Break-even-reflex blokkeren',
+        anchor: 'Zodra trade na rood weer groen of BE toont',
+        action: 'Handen van muis/hotkeys; blik op pullback-low / reversal-regel.',
+        celebration: 'Hardop zeggen: "Geen signaal, ik wacht."',
+      },
+      {
+        id: 'postsession',
+        title: '3. Proces verankeren na sessie',
+        anchor: 'Zodra ik Thinkorswim / Webull afsluit',
+        action: '1 regel invullen: Trade # | Groen/Rood (4a/4b) | 1 zin.',
+        celebration: 'Vinkje zetten en trading-scherm sluiten.',
+      },
+    ];
+
+    const DOUGLAS_PRINCIPLES = [
+      'Identificeer mijn edges objectief (5 Pillars + FLVP).',
+      'Bepaal het risico van elke trade vooraf.',
+      'Accepteer het risico volledig, of laat de trade gaan.',
+      'Handel zonder aarzeling of voorbehoud op mijn edges.',
+      'Betaal mezelf uit zodra de markt winst beschikbaar maakt.',
+      'Monitor continu mijn vatbaarheid voor fouten.',
+      'Begrijp de absolute noodzaak van deze principes en overtreed ze nooit.',
+    ];
+
+    const defaultState = () => ({
+      activeTab: 'checklist',
+      session: 'tos',
+      pillars: {},
+      flvp: {},
+      habits: {},
+      calc: { entry: '', stop: '', maxR: '' },
+      journal: Array.from({ length: 20 }, (_, i) => ({
+        slot: i + 1,
+        filled: false,
+        datetime: '',
+        ticker: '',
+        platform: 'TOS',
+        ese: '',
+        flag: 'Groen',
+        code: 'OK',
+        note: '',
+      })),
+      filter: 'ALL',
+    });
+
+    let state = loadState();
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          pillars: parsed.pillars || {},
+          flvp: parsed.flvp || {},
+          habits: parsed.habits || {},
+          calc: { ...base.calc, ...(parsed.calc || {}) },
+          journal: Array.from({ length: 20 }, (_, i) => ({
+            ...base.journal[i],
+            ...(parsed.journal && parsed.journal[i] ? parsed.journal[i] : {}),
+          })),
+        };
+      } catch (err) {
+        console.error('Fout bij laden uit localStorage:', err);
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Kon lokaal niet opslaan (storage vol/geblokkeerd).', 'error');
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const banner = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      banner.className = 'mb-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-3 ' +
+        (type === 'error'
+          ? 'bg-red-950/70 border-red-700/60 text-red-200'
+          : 'bg-emerald-950/70 border-emerald-700/60 text-emerald-200');
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3500);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+
+      ['checklist', 'habits', 'journal'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'py-3 flex flex-col items-center gap-1 text-xs font-semibold text-emerald-400 transition';
+        } else {
+          navBtn.className = 'py-3 flex flex-col items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-200 transition';
+        }
+      });
+    }
+
+    function setSession(sess) {
+      state.session = sess;
+      saveState();
+      renderSession();
+    }
+
+    function renderSession() {
+      const isTos = state.session === 'tos';
+      const btnTos = document.getElementById('btn-session-tos');
+      const btnWb = document.getElementById('btn-session-webull');
+
+      btnTos.className = isTos
+        ? 'text-left p-3 rounded-xl border border-emeraldFlag bg-emerald-950/35 transition min-h-[64px]'
+        : 'text-left p-3 rounded-xl border border-line bg-surfaceAlt transition min-h-[64px]';
+      btnWb.className = !isTos
+        ? 'text-left p-3 rounded-xl border border-emeraldFlag bg-emerald-950/35 transition min-h-[64px]'
+        : 'text-left p-3 rounded-xl border border-line bg-surfaceAlt transition min-h-[64px]';
+
+      document.getElementById('tos-pause-warning').classList.toggle('hidden', !isTos);
+      document.getElementById('webull-fee-note').classList.toggle('hidden', isTos);
+      document.getElementById('session-badge').textContent = isTos ? 'TOS 07:00–09:30' : 'Webull <07:00';
+      document.getElementById('trade-platform').value = isTos ? 'TOS' : 'Webull';
+    }
+
+    function renderCheckGroup(containerId, items, storeKey, scoreId) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      let checkedCount = 0;
+
+      items.forEach((item) => {
+        const checked = Boolean(state[storeKey][item.id]);
+        if (checked) checkedCount++;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          state[storeKey][item.id] = !state[storeKey][item.id];
+          saveState();
+          renderChecklist();
+        };
+        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
+          checked
+            ? 'bg-emerald-950/25 border-emerald-700/60'
+            : 'bg-surfaceAlt border-line hover:border-gray-600'
+        }`;
+
+        btn.innerHTML = `
+          <span class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+            checked ? 'bg-emeraldFlag border-emeraldFlag text-obsidian' : 'border-gray-500 text-transparent'
+          }">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-white">${item.title}</div>
+            <div class="text-[11px] text-gray-400 mt-0.5 leading-snug">${item.desc}</div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+
+      document.getElementById(scoreId).textContent = `${checkedCount} / ${items.length}`;
+    }
+
+    function renderChecklist() {
+      renderSession();
+      renderCheckGroup('pillars-list', PILLARS, 'pillars', 'pillars-score');
+      renderCheckGroup('flvp-list', FLVP_ITEMS, 'flvp', 'flvp-score');
+
+      document.getElementById('calc-entry').value = state.calc.entry;
+      document.getElementById('calc-stop').value = state.calc.stop;
+      document.getElementById('calc-maxr').value = state.calc.maxR;
+      calculateSize();
+    }
+
+    function resetChecklist() {
+      state.pillars = {};
+      state.flvp = {};
+      saveState();
+      renderChecklist();
+      showToast('Checklist gereset voor een nieuwe kandidaat.');
+    }
+
+    function calculateSize() {
+      const entry = parseFloat(document.getElementById('calc-entry').value);
+      const stop = parseFloat(document.getElementById('calc-stop').value);
+      const maxR = parseFloat(document.getElementById('calc-maxr').value);
+
+      state.calc = {
+        entry: document.getElementById('calc-entry').value,
+        stop: document.getElementById('calc-stop').value,
+        maxR: document.getElementById('calc-maxr').value,
+      };
+      saveState();
+
+      const riskShareEl = document.getElementById('calc-risk-share');
+      const sharesEl = document.getElementById('calc-shares');
+      const posEl = document.getElementById('calc-position');
+
+      if (!isFinite(entry) || !isFinite(stop) || !isFinite(maxR) || entry <= stop || maxR <= 0) {
+        riskShareEl.textContent = '—';
+        sharesEl.textContent = '—';
+        posEl.textContent = '—';
+        return;
+      }
+
+      const riskPerShare = entry - stop;
+      const shares = Math.floor(maxR / riskPerShare);
+      const position = shares * entry;
+
+      riskShareEl.textContent = `$${riskPerShare.toFixed(2)}`;
+      sharesEl.textContent = `${shares.toLocaleString('nl-NL')}`;
+      posEl.textContent = `$${position.toFixed(0)}`;
+    }
+
+    function renderHabits() {
+      const container = document.getElementById('habits-cards');
+      container.innerHTML = '';
+
+      HABITS.forEach((h) => {
+        const done = Boolean(state.habits[h.id]);
+        const card = document.createElement('div');
+        card.className = `rounded-xl border p-3.5 space-y-2 transition ${
+          done ? 'bg-emerald-950/25 border-emerald-700/60' : 'bg-surfaceAlt border-line'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="text-xs font-semibold text-white">${h.title}</div>
+            <button type="button" onclick="toggleHabit('${h.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border shrink-0 ${
+              done
+                ? 'bg-emeraldFlag border-emeraldFlag text-obsidian'
+                : 'bg-surface border-line text-gray-200 hover:border-gray-500'
+            }">
+              ${done ? 'Gedaan' : 'Afvinken'}
+            </button>
+          </div>
+          <div class="text-[11px] text-gray-300"><span class="text-gray-400">Anker:</span> ${h.anchor}</div>
+          <div class="text-[11px] text-gray-300"><span class="text-gray-400">Tiny Habit:</span> ${h.action}</div>
+          <div class="text-[11px] text-emerald-300/90"><span class="text-gray-400">Viering:</span> ${h.celebration}</div>
+        `;
+        container.appendChild(card);
+      });
+
+      const principlesEl = document.getElementById('douglas-principles');
+      principlesEl.innerHTML = DOUGLAS_PRINCIPLES.map((p) => `<li>${p}</li>`).join('');
+    }
+
+    function toggleHabit(id) {
+      state.habits[id] = !state.habits[id];
+      saveState();
+      renderHabits();
+    }
+
+    function resetHabits() {
+      state.habits = {};
+      saveState();
+      renderHabits();
+      showToast('Tiny Habits vinkjes gereset voor de nieuwe sessie.');
+    }
+
+    function syncCodeWithFlag() {
+      const flag = document.getElementById('trade-flag').value;
+      const codeEl = document.getElementById('trade-code');
+      if (flag === 'Groen' && codeEl.value === '4a') codeEl.value = 'OK';
+      if (flag === 'Rood' && (codeEl.value === 'OK' || codeEl.value === '4b')) codeEl.value = '4a';
+    }
+
+    function populateSlotSelect() {
+      const select = document.getElementById('trade-slot');
+      const currentVal = select.value;
+      select.innerHTML = '';
+      state.journal.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.slot;
+        opt.textContent = `Slot ${item.slot}${item.filled ? ` (${item.ticker || 'ingevuld'})` : ' (leeg)'}`;
+        select.appendChild(opt);
+      });
+      if (currentVal) select.value = currentVal;
+      else {
+        const firstEmpty = state.journal.find((j) => !j.filled);
+        select.value = firstEmpty ? firstEmpty.slot : 1;
+      }
+    }
+
+    function handleSaveTrade(e) {
+      e.preventDefault();
+      const slotNum = parseInt(document.getElementById('trade-slot').value, 10);
+      const idx = slotNum - 1;
+      if (idx < 0 || idx >= 20) return;
+
+      const ticker = document.getElementById('trade-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+
+      state.journal[idx] = {
+        slot: slotNum,
+        filled: true,
+        datetime: document.getElementById('trade-datetime').value.trim(),
+        ticker,
+        platform: document.getElementById('trade-platform').value,
+        ese: document.getElementById('trade-ese').value.trim(),
+        flag: document.getElementById('trade-flag').value,
+        code: document.getElementById('trade-code').value,
+        note: document.getElementById('trade-note').value.trim(),
+      };
+
+      saveState();
+      cancelEdit();
+      renderJournal();
+      showToast(`Slot ${slotNum} (${ticker}) opgeslagen.`);
+    }
+
+    function editTrade(slotNum) {
+      const item = state.journal[slotNum - 1];
+      if (!item) return;
+
+      document.getElementById('trade-id').value = slotNum;
+      document.getElementById('trade-slot').value = slotNum;
+      document.getElementById('trade-datetime').value = item.datetime || '';
+      document.getElementById('trade-ticker').value = item.ticker || '';
+      document.getElementById('trade-platform').value = item.platform || 'TOS';
+      document.getElementById('trade-ese').value = item.ese || '';
+      document.getElementById('trade-flag').value = item.flag || 'Groen';
+      document.getElementById('trade-code').value = item.code || 'OK';
+      document.getElementById('trade-note').value = item.note || '';
+
+      document.getElementById('form-title').textContent = `Slot ${slotNum} bewerken`;
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('trade-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEdit() {
+      document.getElementById('trade-id').value = '';
+      document.getElementById('trade-datetime').value = '';
+      document.getElementById('trade-ticker').value = '';
+      document.getElementById('trade-ese').value = '';
+      document.getElementById('trade-note').value = '';
+      document.getElementById('trade-flag').value = 'Groen';
+      document.getElementById('trade-code').value = 'OK';
+      document.getElementById('form-title').textContent = 'Trade toevoegen';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+      populateSlotSelect();
+    }
+
+    function clearSlot(slotNum) {
+      const idx = slotNum - 1;
+      state.journal[idx] = {
+        slot: slotNum,
+        filled: false,
+        datetime: '',
+        ticker: '',
+        platform: 'TOS',
+        ese: '',
+        flag: 'Groen',
+        code: 'OK',
+        note: '',
+      };
+      saveState();
+      renderJournal();
+      showToast(`Slot ${slotNum} gewist.`);
+    }
+
+    function setFilter(filter) {
+      state.filter = filter;
+      saveState();
+      renderJournal();
+    }
+
+    function renderJournal() {
+      populateSlotSelect();
+
+      const filled = state.journal.filter((j) => j.filled);
+      const greenCount = filled.filter((j) => j.flag === 'Groen').length;
+      const redCount = filled.filter((j) => j.flag === 'Rood').length;
+      const count4a = filled.filter((j) => j.code === '4a').length;
+      const count4b = filled.filter((j) => j.code === '4b').length;
+      const greenPct = filled.length ? Math.round((greenCount / filled.length) * 100) : 0;
+
+      document.getElementById('journal-progress-label').textContent = `${filled.length} / 20 trades`;
+      document.getElementById('journal-progress-bar').style.width = `${(filled.length / 20) * 100}%`;
+      document.getElementById('stat-green-pct').textContent = `${greenPct}%`;
+      document.getElementById('stat-red-count').textContent = redCount;
+      document.getElementById('stat-4a-count').textContent = count4a;
+      document.getElementById('stat-4b-count').textContent = count4b;
+
+      ['ALL', 'Groen', 'Rood'].forEach((f) => {
+        const btn = document.getElementById(`filter-${f}`);
+        btn.className = state.filter === f
+          ? 'filter-btn text-xs px-3 py-1.5 rounded-lg border border-emeraldFlag bg-emerald-950/40 text-emerald-300 font-semibold'
+          : 'filter-btn text-xs px-3 py-1.5 rounded-lg border border-line bg-surfaceAlt text-gray-300';
+      });
+
+      const slotsEl = document.getElementById('journal-slots');
+      slotsEl.innerHTML = '';
+
+      const filtered = state.journal.filter((item) => {
+        if (state.filter === 'ALL') return true;
+        return item.filled && item.flag === state.filter;
+      });
+
+      if (filtered.length === 0) {
+        slotsEl.innerHTML = '<div class="text-xs text-gray-400 py-4 text-center">Geen trades voor dit filter.</div>';
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const row = document.createElement('div');
+        if (!item.filled) {
+          row.className = 'rounded-xl border border-dashed border-line px-3 py-2.5 flex items-center justify-between text-xs text-gray-500';
+          row.innerHTML = `
+            <span>#${item.slot} — Leeg slot</span>
+            <button type="button" onclick="editTrade(${item.slot})" class="text-gray-300 hover:text-white underline">Invullen</button>
+          `;
+        } else {
+          const isGreen = item.flag === 'Groen';
+          row.className = `rounded-xl border p-3 space-y-1.5 ${
+            isGreen ? 'bg-emerald-950/20 border-emerald-800/50' : 'bg-red-950/20 border-red-800/50'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-bold text-gray-400">#${item.slot}</span>
+                <span class="text-sm font-semibold text-white">${item.ticker}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-surfaceAlt border border-line text-gray-300">${item.platform}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                  isGreen ? 'bg-emerald-900/60 text-emerald-300' : 'bg-red-900/60 text-red-300'
+                }">${item.flag} • ${item.code}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="editTrade(${item.slot})" class="text-xs text-gray-200 hover:text-white underline">Bewerk</button>
+                <button type="button" onclick="clearSlot(${item.slot})" class="text-xs text-red-400 hover:text-red-300 underline">Wis</button>
+              </div>
+            </div>
+            <div class="text-[11px] text-gray-400 flex flex-wrap gap-x-3 gap-y-0.5">
+              ${item.datetime ? `<span>${item.datetime}</span>` : ''}
+              ${item.ese ? `<span>E/S/E: ${item.ese}</span>` : ''}
+            </div>
+            ${item.note ? `<div class="text-xs text-gray-200">${item.note}</div>` : ''}
+          `;
+        }
+        slotsEl.appendChild(row);
+      });
+    }
+
+    function showResetConfirm() {
+      const box = document.getElementById('reset-confirm-box');
+      box.innerHTML = `
+        <button type="button" onclick="confirmResetJournal()" class="text-xs px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold">
+          Ja, wis 20 trades
+        </button>
+        <button type="button" onclick="hideResetConfirm()" class="text-xs px-2 py-1 rounded-lg bg-surfaceAlt text-gray-300">
+          Annuleer
+        </button>
+      `;
+    }
+
+    function hideResetConfirm() {
+      const box = document.getElementById('reset-confirm-box');
+      box.innerHTML = `
+        <button type="button" onclick="showResetConfirm()" class="text-xs text-red-400 hover:text-red-300 font-medium">
+          Reset reeks
+        </button>
+      `;
+    }
+
+    function confirmResetJournal() {
+      state.journal = defaultState().journal;
+      saveState();
+      cancelEdit();
+      hideResetConfirm();
+      renderJournal();
+      showToast('20-trades journaal is gereset.');
+    }
+
+    function buildSummaryText() {
+      const filled = state.journal.filter((j) => j.filled);
+      const green = filled.filter((j) => j.flag === 'Groen').length;
+      const red = filled.filter((j) => j.flag === 'Rood').length;
+      const c4a = filled.filter((j) => j.code === '4a').length;
+      const c4b = filled.filter((j) => j.code === '4b').length;
+      const pct = filled.length ? Math.round((green / filled.length) * 100) : 0;
+
+      return [
+        `FLVP 20-Trades Evaluatie (${filled.length}/20)`,
+        `- Groene Vlaggen: ${green}/${filled.length} (${pct}%)`,
+        `- Rode Vlaggen: ${red}`,
+        `- Code 4a (risico niet geaccepteerd): ${c4a}`,
+        `- Code 4b (platformfrictie): ${c4b}`,
+      ].join('\n');
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Kopiëren mislukt op dit apparaat.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copySummary() {
+      copyToClipboard(buildSummaryText(), 'Evaluatiesamenvatting gekopieerd.');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const headers = ['Slot', 'DatumTijd_ET', 'Ticker', 'Platform', 'Entry_Stop_Exit', 'Vlag', 'Code', 'Notitie'];
+      const rows = state.journal
+        .filter((j) => j.filled)
+        .map((j) => [
+          j.slot,
+          `"${(j.datetime || '').replace(/"/g, '""')}"`,
+          j.ticker,
+          j.platform,
+          `"${(j.ese || '').replace(/"/g, '""')}"`,
+          j.flag,
+          j.code,
+          `"${(j.note || '').replace(/"/g, '""')}"`,
+        ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadFile('flvp-20-trades-journaal.csv', csv, 'text/csv;charset=utf-8;');
+      showToast('CSV geëxporteerd.');
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), journal: state.journal }, null, 2);
+      downloadFile('flvp-20-trades-journaal.json', payload, 'application/json');
+      showToast('JSON geëxporteerd.');
+    }
+
+    // Initialisatie
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab(state.activeTab || 'checklist');
+      renderChecklist();
+      renderHabits();
+      renderJournal();
+    });
+  </script>
+</body>
+</html>
